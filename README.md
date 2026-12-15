@@ -258,16 +258,22 @@ QT_QPA_PLATFORM=offscreen python3 tests/ui_smoke.py dist/screenshots
   .deb собраны и разобраны: структура, права, симлинки, control/md5sums OK.
 - `bash -n` для `install.sh`, `uninstall.sh`, `bin/astral` — синтаксис OK.
 
-**Ещё не проверено на реальном Linux:** запуск GUI на Mint/Ubuntu, VK-туннель
-с живым аккаунтом, установка `.deb`. Это требует машины с Linux — см.
-`tests/e2e_linux.md` (чек-лист для проверки). На машине разработки шла
-Windows, WSL/Docker не запустились; Linux-ELF на ней выполнить нельзя, поэтому
-проверены только формат/структура пакетов (`tools/check_packages.py`),
-синтаксис shell-скриптов (`bash -n`) и та же логика на Windows-сборке ядра.
-
 AppImage (x86_64) собирается и проверяется в GitHub Actions на ubuntu-22.04:
 `Astral-0.1.0-x86_64.AppImage --version`, offscreen-запуск GUI (10 с без
 падений), распаковка `--appimage-extract` и `mihomo -v` из комплекта.
+
+Проверено на реальном Linux (Linux Mint 22 «Wilma», Cinnamon, Xorg, amd64):
+скачанный из релиза `Astral-0.1.0-x86_64.AppImage` совпал по sha256; запуск
+через FUSE (`--version` → «Астрал 0.1.0 (Linux)») и через
+`--appimage-extract-and-run`; GUI открылось на дисплее (окно «Астрал 0.1.0 —
+Астрал», трей, тёмная тема); `tests/e2e_core.py` с Python и бинарями из
+AppImage — HTTP- и SOCKS5-прокси через mihomo отвечают (E2E OK).
+
+**Ещё не проверено:** VK-туннель с живым аккаунтом и установка `.deb` на
+реальном Linux (чек-лист — `tests/e2e_linux.md`). На машине разработки шла
+Windows, WSL/Docker не запустились; Linux-ELF на ней выполнить нельзя, поэтому
+формат/структура пакетов и shell-скрипты проверены статически
+(`tools/check_packages.py`, `bash -n`).
 
 ## Лицензии
 
