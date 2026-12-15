@@ -32,6 +32,7 @@ class AsyncTask(QThread):
         self._fn = fn
         self._result: Any = None
         self._error: str | None = None
+        self.finished.connect(self.deliver)
 
     def run(self) -> None:  # noqa: D401 - Qt API
         try:
