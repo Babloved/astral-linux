@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -14,7 +15,7 @@ sys.path.insert(0, str(ROOT / "src"))
 _TMP = tempfile.mkdtemp(prefix="astral-test-")
 os.environ["ASTRAL_HOME"] = _TMP
 
-from astral_linux import converter, rules, runtime_config, util  # noqa: E402
+from astral_linux import autostart, converter, rules, runtime_config, util  # noqa: E402
 from astral_linux.profiles import ProfileStore  # noqa: E402
 from astral_linux.settings import Settings  # noqa: E402
 
@@ -97,6 +98,19 @@ class RuntimeConfigTest(unittest.TestCase):
         # RU-правило не дублируется
         self.assertEqual(rules_list.count("GEOIP,RU,DIRECT"), 1)
 
+    def test_allow_lan(self):
+        settings = self._settings()
+        settings.set("allow_lan", True)
+        profile_yaml = converter.convert_text(SAMPLE_SUB).yaml
+        data, _ = runtime_config.build_runtime_config(profile_yaml, "file", settings)
+        self.assertTrue(data["allow-lan"])
+        self.assertEqual(data["bind-address"], "*")
+        self.assertEqual(
+            data["external-controller"],
+            "127.0.0.1:{}".format(settings.get("controller_port")),
+        )
+        self.assertEqual(data["mixed-port"], settings.get("mixed_port"))
+
     def test_vk_profile(self):
         settings = self._settings()
         yaml_text = runtime_config.build_vk_profile(settings, "https://vk.ru/call/join/abc")
@@ -120,6 +134,32 @@ class StoreTest(unittest.TestCase):
         store.delete(profile.id)
         self.assertIsNone(store.get(profile.id))
         self.assertFalse(Path(profile.path).exists())
+
+
+class AutostartTest(unittest.TestCase):
+    def test_enable_disable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            appimage = (Path(tmp) / "Astral-0.2.0-x86_64.AppImage").as_posix()
+            Path(appimage).write_text("x", encoding="utf-8")
+            env = {"ASTRAL_AUTOSTART_DIR": tmp, "APPIMAGE": appimage}
+            with mock.patch.dict(os.environ, env, clear=False):
+                self.assertFalse(autostart.is_enabled())
+                path = autostart.enable()
+                self.assertTrue(path.exists())
+                text = path.read_text(encoding="utf-8")
+                self.assertIn("[Desktop Entry]", text)
+                self.assertIn(f"Exec={appimage} --minimized", text)
+                self.assertTrue(autostart.is_enabled())
+                autostart.sync(False)
+                self.assertFalse(autostart.is_enabled())
+
+    def test_exec_quotes_spaces(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            appimage = (Path(tmp) / "My Astral.AppImage").as_posix()
+            Path(appimage).write_text("x", encoding="utf-8")
+            env = {"ASTRAL_AUTOSTART_DIR": tmp, "APPIMAGE": appimage}
+            with mock.patch.dict(os.environ, env, clear=False):
+                self.assertIn(f'Exec="{appimage}" --minimized', autostart.desktop_entry())
 
 
 class UtilTest(unittest.TestCase):

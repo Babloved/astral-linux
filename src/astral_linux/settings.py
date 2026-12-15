@@ -25,6 +25,7 @@ DEFAULTS: dict[str, Any] = {
     "vk_use_manual_link": False,
     "minimize_to_tray": True,
     "auto_connect": False,
+    "autostart": False,
 }
 
 

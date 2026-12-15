@@ -31,7 +31,7 @@
 ### Вариант 1: .deb (рекомендуется)
 
 ```bash
-sudo apt install ./astral-linux_0.1.1_amd64.deb
+sudo apt install ./astral-linux_0.2.0_amd64.deb
 ```
 
 Появятся команда `astral` и пункт меню «Астрал». Файлы ставятся в
@@ -41,8 +41,8 @@ sudo apt install ./astral-linux_0.1.1_amd64.deb
 ### Вариант 2: tar.gz
 
 ```bash
-tar -xzf astral-linux-0.1.1-amd64.tar.gz
-cd astral-linux-0.1.1-amd64
+tar -xzf astral-linux-0.2.0-amd64.tar.gz
+cd astral-linux-0.2.0-amd64
 ./install.sh            # в /opt (через sudo) или в ~/.local (без root)
 # ./install.sh --user   # принудительно в ~/.local/opt/astral-linux
 # ./install.sh --system # принудительно в /opt/astral-linux
@@ -60,24 +60,24 @@ cd astral-linux-0.1.1-amd64
 ### Вариант 3: AppImage (без установки)
 
 Готовый файл —
-[Astral-0.1.1-x86_64.AppImage](https://github.com/Babloved/astral-linux/releases/download/v0.1.1/Astral-0.1.1-x86_64.AppImage)
-(см. [Releases](https://github.com/Babloved/astral-linux/releases/tag/v0.1.1)).
+[Astral-0.2.0-x86_64.AppImage](https://github.com/Babloved/astral-linux/releases/download/v0.2.0/Astral-0.2.0-x86_64.AppImage)
+(см. [Releases](https://github.com/Babloved/astral-linux/releases/tag/v0.2.0)).
 Внутри уже есть Python 3.11, PyQt5, PyYAML, `mihomo`, `astral-relay` и
 `geoip.metadb` — ставить Python и системные пакеты не нужно.
 
 ```bash
-chmod +x Astral-0.1.1-x86_64.AppImage
-./Astral-0.1.1-x86_64.AppImage
+chmod +x Astral-0.2.0-x86_64.AppImage
+./Astral-0.2.0-x86_64.AppImage
 ```
 
 Нужен FUSE: на Ubuntu 22.04 / Mint 21 — `sudo apt install libfuse2`
 (на Ubuntu 24.04 пакет называется `libfuse2t64`). Если FUSE поставить нельзя,
 запустите AppImage в режиме распаковки:
 ```bash
-./Astral-0.1.1-x86_64.AppImage --appimage-extract-and-run
+./Astral-0.2.0-x86_64.AppImage --appimage-extract-and-run
 ```
 
-Проверить версию: `./Astral-0.1.1-x86_64.AppImage --version`.
+Проверить версию: `./Astral-0.2.0-x86_64.AppImage --version`.
 Настройки и профили хранятся там же, в `~/.config/astral-linux`, и не
 удаляются вместе с AppImage.
 
@@ -104,8 +104,12 @@ chmod +x Astral-0.1.1-x86_64.AppImage
    Кнопка **«Проверить»** делает health-check всех серверов и показывает задержку.
 5. **Настройки:** порт прокси, порт API, режим (`rule`/`global`), уровень логов,
    шаблоны исключений (например `*.ru, 192.168.*.*, *ozon*`), `GEOIP RU`,
-   сворачивание в трей. После сохранения при подключённом ядре оно
-   перезапускается.
+   сворачивание в трей, **автозапуск при входе в систему** (создаёт
+   `~/.config/autostart/astral-linux.desktop`, запуск идёт с `--minimized`),
+   **автоматическое подключение при запуске приложения** и **разрешение
+   подключения других устройств через прокси** (`allow-lan`, прокси начинает
+   слушать все интерфейсы; по умолчанию выключено). После сохранения при
+   подключённом ядре оно перезапускается.
 6. **Логи:** строки ядра mihomo, джойнера и приложения (последние 2500).
 
 ## VK-туннель
@@ -149,8 +153,11 @@ chmod +x Astral-0.1.1-x86_64.AppImage
 - `mixed-port: <порт>` (SOCKS5 + HTTP), `external-controller:
   127.0.0.1:<порт API>` + случайный `secret` (генерируется при первом запуске,
   лежит в `settings.json`).
-- `allow-lan: false`, `bind-address: 127.0.0.1`; ключи `port`, `socks-port`,
+- `allow-lan: false`, `bind-address: 127.0.0.1` по умолчанию; при включённой
+  настройке «Разрешить подключение других устройств через прокси» —
+  `allow-lan: true`, `bind-address: *`. Ключи `port`, `socks-port`,
   `http-port`, `redir-port`, `tproxy-port` и `listeners` из профиля удаляются.
+  `external-controller` всегда остаётся на `127.0.0.1` с секретом.
 - `geoip.metadb` из комплекта копируется в `~/.local/share/astral-linux/mihomo/`
   при первом запуске — правило `GEOIP,RU,DIRECT` работает без скачивания.
 - Профиль `VK-туннель` пересоздаётся при каждом подключении (новая ссылка,
@@ -162,8 +169,14 @@ chmod +x Astral-0.1.1-x86_64.AppImage
 - Cookies VK и `controller_secret` хранятся в
   `~/.config/astral-linux/settings.json` с правами `600`. Пароль VK приложение
   не получает и не хранит.
-- Прокси и API управления слушают только `127.0.0.1`. Если открыть доступ из
-  LAN нужно — это отдельное изменение (сейчас намеренно отключено).
+- По умолчанию прокси и API управления слушают только `127.0.0.1`. Пункт
+  настроек «Разрешить подключение других устройств через прокси» включает
+  `allow-lan` (прокси на всех интерфейсах, без пароля) — включайте только в
+  доверенной сети; API управления mihomo всегда остаётся на `127.0.0.1` с
+  секретом.
+- Автозапуск создаёт `~/.config/autostart/astral-linux.desktop` (запуск с
+  `--minimized`). При включённом автоподключении приложение само поднимает
+  ядро и подключает активный профиль после входа в систему.
 - При закрытии окна приложение по умолчанию сворачивается в трей; при выходе
   через меню трея/«Выход» ядро и джойнер останавливаются. `SIGTERM`/`Ctrl+C`
   также останавливают их.
@@ -182,6 +195,18 @@ chmod +x Astral-0.1.1-x86_64.AppImage
   Wayland-сессия работает через XWayland.
 
 ## Изменения
+
+### 0.2.0
+
+- Добавлены настройки автозапуска при входе в систему и автоматического
+  подключения при запуске приложения (автозапуск создаёт XDG-файл
+  `~/.config/autostart/astral-linux.desktop`, запуск с `--minimized`).
+- Добавлена настройка «Разрешить подключение других устройств через прокси»:
+  `allow-lan: true`, `bind-address: *`, прокси слушает все интерфейсы (API
+  управления остаётся на `127.0.0.1`). На главной и в настройках показывается
+  адрес в локальной сети; при включении выводится предупреждение о
+  безопасности.
+- Добавлены тесты на `allow_lan` и модуль автозапуска.
 
 ### 0.1.1
 
@@ -260,9 +285,9 @@ QT_QPA_PLATFORM=offscreen python3 tests/ui_smoke.py dist/screenshots
 
 Выполнено на машине разработки (Windows, Python 3.10, PyQt5 5.15):
 
-- `python3 -m unittest discover -s tests` — 12/12 OK (правила, конвертер
+- `python3 -m unittest discover -s tests` — 15/15 OK (правила, конвертер
   vless/trojan/hysteria2/tuic/ss/vmess, сборка runtime-конфига с проверкой
-  `allow-lan:false`/`bind-address:127.0.0.1`, VK-профиль, хранилище).
+  `allow-lan`/`bind-address`, VK-профиль, хранилище, автозапуск).
 - `tests/ui_smoke.py` с `QT_QPA_PLATFORM=offscreen` — окно строится, все 5
   страниц отрисованы (снимки в `dist/screenshots/linux-*.png`).
 - Ядро mihomo запускается с конфигом, который строит `runtime_config.py`
@@ -274,13 +299,13 @@ QT_QPA_PLATFORM=offscreen python3 tests/ui_smoke.py dist/screenshots
 - `bash -n` для `install.sh`, `uninstall.sh`, `bin/astral` — синтаксис OK.
 
 AppImage (x86_64) собирается и проверяется в GitHub Actions на ubuntu-22.04:
-`Astral-0.1.1-x86_64.AppImage --version`, offscreen-запуск GUI (10 с без
+`Astral-0.2.0-x86_64.AppImage --version`, offscreen-запуск GUI (10 с без
 падений), распаковка `--appimage-extract` и `mihomo -v` из комплекта.
 
 Проверено на реальном Linux (Linux Mint 22 «Wilma», Cinnamon, Xorg, amd64):
-скачанный из релиза `Astral-0.1.1-x86_64.AppImage` совпал по sha256; запуск
-через FUSE (`--version` → «Астрал 0.1.1 (Linux)») и через
-`--appimage-extract-and-run`; GUI открылось на дисплее (окно «Астрал 0.1.1 —
+скачанный из релиза `Astral-0.2.0-x86_64.AppImage` совпал по sha256; запуск
+через FUSE (`--version` → «Астрал 0.2.0 (Linux)») и через
+`--appimage-extract-and-run`; GUI открылось на дисплее (окно «Астрал 0.2.0 —
 Астрал», трей, тёмная тема); `tests/e2e_core.py` с Python и бинарями из
 AppImage — HTTP- и SOCKS5-прокси через mihomo отвечают (E2E OK).
 

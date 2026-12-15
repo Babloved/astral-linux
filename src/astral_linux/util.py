@@ -136,3 +136,19 @@ def relay_binary() -> Path:
 def ensure_dirs() -> None:
     for path in (config_dir(), data_dir(), cache_dir(), profiles_dir(), mihomo_home(), logs_dir()):
         path.mkdir(parents=True, exist_ok=True)
+
+
+def local_ip() -> str:
+    """IP этого компьютера в локальной сети (для адреса прокси на других устройствах)."""
+    import socket
+
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("8.8.8.8", 80))
+            return sock.getsockname()[0]
+    except OSError:
+        pass
+    try:
+        return socket.gethostbyname(socket.gethostname())
+    except OSError:
+        return LOCAL_HOST

@@ -1,10 +1,12 @@
 """Сборка рабочего конфига mihomo из профиля и настроек.
 
-Гарантии локального прокси-сервера:
-  * mixed-port (SOCKS5 + HTTP) слушает только 127.0.0.1;
-  * allow-lan: false, bind-address: 127.0.0.1;
+Гарантии прокси-сервера:
+  * mixed-port (SOCKS5 + HTTP) по умолчанию слушает только 127.0.0.1
+    (allow-lan: false, bind-address: 127.0.0.1);
+  * при включённой настройке allow_lan — allow-lan: true, bind-address: *
+    (прокси доступен другим устройствам в локальной сети);
   * остальные входящие порты (port/socks-port/http-port/redir/tproxy) убираются;
-  * external-controller тоже только на 127.0.0.1 и с секретом.
+  * external-controller всегда только на 127.0.0.1 и с секретом.
 """
 
 from __future__ import annotations
@@ -214,9 +216,10 @@ def build_runtime_config(
 
     port = int(settings.get("mixed_port", util.DEFAULT_MIXED_PORT))
     controller_port = int(settings.get("controller_port", util.DEFAULT_CONTROLLER_PORT))
+    allow_lan = bool(settings.get("allow_lan", False))
     data["mixed-port"] = port
-    data["allow-lan"] = False
-    data["bind-address"] = util.LOCAL_HOST
+    data["allow-lan"] = allow_lan
+    data["bind-address"] = "*" if allow_lan else util.LOCAL_HOST
     data["mode"] = settings.get("mode", "rule") or "rule"
     data["log-level"] = settings.get("log_level", "info") or "info"
     data["external-controller"] = f"{util.LOCAL_HOST}:{controller_port}"

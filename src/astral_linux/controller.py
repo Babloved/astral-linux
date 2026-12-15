@@ -228,7 +228,8 @@ class Controller(QObject):
         self.selected_proxy = info.main_group and api.group_now(info.main_group) or ""
         self.started_at = time.time()
         self._set_state("connected")
-        self.log(f"Подключён профиль «{profile.name}»; прокси SOCKS5/HTTP {util.LOCAL_HOST}:{self.settings.get('mixed_port')}", "app")
+        host = util.local_ip() if self.settings.get("allow_lan", False) else util.LOCAL_HOST
+        self.log(f"Подключён профиль «{profile.name}»; прокси SOCKS5/HTTP {host}:{self.settings.get('mixed_port')}", "app")
 
     def _connect_vk(self, profile: Profile, cancel: threading.Event) -> None:
         cookies = str(self.settings.get("vk_cookies", "") or "").strip()
@@ -309,8 +310,9 @@ class Controller(QObject):
         self.phase = ""
         self.started_at = time.time()
         self._set_state("connected")
+        host = util.local_ip() if self.settings.get("allow_lan", False) else util.LOCAL_HOST
         self.log(
-            f"VK-туннель подключён; прокси SOCKS5/HTTP {util.LOCAL_HOST}:{self.settings.get('mixed_port')}",
+            f"VK-туннель подключён; прокси SOCKS5/HTTP {host}:{self.settings.get('mixed_port')}",
             "app",
         )
 

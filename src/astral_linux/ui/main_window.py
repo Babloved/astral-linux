@@ -33,7 +33,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from .. import APP_NAME, __version__, util
+from .. import APP_NAME, __version__, autostart, util
 from ..profiles import VK_PROFILE_ID, VK_PROFILE_NAME, Profile
 from ..settings import clamp_port
 from . import theme
@@ -249,9 +249,9 @@ class MainWindow(QMainWindow):
 
         # адрес локального прокси
         endpoint_card = Card()
-        endpoint_title = QLabel("Локальный прокси (только этот ПК)")
-        endpoint_title.setObjectName("small")
-        endpoint_card.layout.addWidget(endpoint_title)
+        self.endpoint_title = QLabel("Локальный прокси (только этот ПК)")
+        self.endpoint_title.setObjectName("small")
+        endpoint_card.layout.addWidget(self.endpoint_title)
         endpoint_row = QHBoxLayout()
         self.endpoint_label = QLabel("")
         self.endpoint_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -263,13 +263,13 @@ class MainWindow(QMainWindow):
         self.copy_btn = QPushButton("Копировать")
         endpoint_row.addWidget(self.copy_btn)
         endpoint_card.layout.addLayout(endpoint_row)
-        hint = QLabel(
+        self.endpoint_hint = QLabel(
             "Укажите этот SOCKS5/HTTP-прокси в браузере или системных настройках сети. "
             "Доступ из локальной сети отключён: прокси слушает только 127.0.0.1."
         )
-        hint.setObjectName("small")
-        hint.setWordWrap(True)
-        endpoint_card.layout.addWidget(hint)
+        self.endpoint_hint.setObjectName("small")
+        self.endpoint_hint.setWordWrap(True)
+        endpoint_card.layout.addWidget(self.endpoint_hint)
         box.addWidget(endpoint_card)
 
         box.addStretch(1)
@@ -435,6 +435,25 @@ class MainWindow(QMainWindow):
         self.tray_check = QCheckBox("Сворачивать в трей при закрытии окна")
         form.addRow("", self.tray_check)
 
+        self.autostart_check = QCheckBox("Запускать при входе в систему (автозапуск)")
+        form.addRow("", self.autostart_check)
+
+        self.auto_connect_check = QCheckBox("Автоматически подключаться при запуске приложения")
+        form.addRow("", self.auto_connect_check)
+
+        self.allow_lan_check = QCheckBox(
+            "Разрешить подключение других устройств через прокси (локальная сеть)"
+        )
+        form.addRow("", self.allow_lan_check)
+        self.allow_lan_hint = QLabel(
+            "Прокси будет слушать все интерфейсы (0.0.0.0:<порт>) без пароля — любое "
+            "устройство в вашей сети сможет через него ходить в интернет. API управления "
+            "mihomo остаётся только на 127.0.0.1."
+        )
+        self.allow_lan_hint.setObjectName("small")
+        self.allow_lan_hint.setWordWrap(True)
+        form.addRow("", self.allow_lan_hint)
+
         card.layout.addLayout(form)
         box.addWidget(card)
 
@@ -447,8 +466,11 @@ class MainWindow(QMainWindow):
 
         info_card = Card()
         note = QLabel(
-            "Прокси-сервер доступен только на 127.0.0.1: allow-lan принудительно выключен, "
-            "а остальные входящие порты из профиля удаляются при запуске ядра."
+            "По умолчанию прокси-сервер доступен только на 127.0.0.1: allow-lan выключен, "
+            "а остальные входящие порты из профиля удаляются при запуске ядра. Пункт "
+            "«Разрешить подключение других устройств…» включает allow-lan и открывает "
+            "прокси в локальной сети. Автозапуск создаёт "
+            "~/.config/autostart/astral-linux.desktop."
         )
         note.setObjectName("small")
         note.setWordWrap(True)
@@ -508,6 +530,7 @@ class MainWindow(QMainWindow):
         self.add_chip_btn.clicked.connect(lambda: self._show_page(1))
         self.add_profile_btn.clicked.connect(self._open_add_menu)
         self.settings_save_btn.clicked.connect(self._save_settings)
+        self.autostart_check.clicked.connect(self._on_autostart_toggled)
         self.clear_log_btn.clicked.connect(lambda: self.log_view.clear())
 
         self.vk_open_btn.clicked.connect(self._vk_open)
@@ -606,7 +629,8 @@ class MainWindow(QMainWindow):
             sub = profile_name + (f" · {server}" if server else "")
             self.status_sub.setText(sub)
             self.status_sub.setStyleSheet("")
-            self.top_pill.set_tone("ok", f"прокси 127.0.0.1:{port}")
+            host = self._proxy_host()
+            self.top_pill.set_tone("ok", f"прокси {host}:{port}")
         elif state == "connecting":
             self.status_title.setText("Подключение…")
             self.status_title.setStyleSheet(f"color: {theme.CYAN};")
@@ -631,11 +655,22 @@ class MainWindow(QMainWindow):
             self.status_sub.setStyleSheet("")
             self.top_pill.set_tone("muted", "прокси выключен")
 
-        endpoint = f"SOCKS5 127.0.0.1:{port}  |  HTTP 127.0.0.1:{port}"
-        if state == "connected":
-            self.endpoint_label.setText(endpoint)
+        allow_lan = bool(self.c.settings.get("allow_lan", False))
+        host = self._proxy_host()
+        endpoint = f"SOCKS5 {host}:{port}  |  HTTP {host}:{port}"
+        self.endpoint_label.setText(endpoint)
+        if allow_lan:
+            self.endpoint_title.setText("Прокси для этого ПК и локальной сети")
+            self.endpoint_hint.setText(
+                "Доступ из локальной сети включён: на других устройствах укажите "
+                f"SOCKS5/HTTP {host}:{port} (без пароля)."
+            )
         else:
-            self.endpoint_label.setText(endpoint)
+            self.endpoint_title.setText("Локальный прокси (только этот ПК)")
+            self.endpoint_hint.setText(
+                "Укажите этот SOCKS5/HTTP-прокси в браузере или системных настройках сети. "
+                "Доступ из локальной сети отключён: прокси слушает только 127.0.0.1."
+            )
 
         self.timer_label.setText("")
         self._tick()
@@ -671,9 +706,14 @@ class MainWindow(QMainWindow):
         elif state in ("idle", "error"):
             self.c.connect()
 
+    def _proxy_host(self) -> str:
+        if self.c.settings.get("allow_lan", False):
+            return util.local_ip()
+        return util.LOCAL_HOST
+
     def _copy_endpoint(self) -> None:
         port = self.c.settings.get("mixed_port")
-        text = f"127.0.0.1:{port}"
+        text = f"{self._proxy_host()}:{port}"
         QApplication.clipboard().setText(text)
         self._append_log("app", f"Адрес прокси скопирован: {text}")
 
@@ -1029,9 +1069,16 @@ class MainWindow(QMainWindow):
         self.exclude_edit.setText(str(s.get("exclude_patterns", "")))
         self.geoip_check.setChecked(bool(s.get("geoip_enabled", True)))
         self.tray_check.setChecked(bool(s.get("minimize_to_tray", True)))
+        self.autostart_check.setChecked(autostart.is_enabled())
+        self.auto_connect_check.setChecked(bool(s.get("auto_connect", False)))
+        self.allow_lan_check.setChecked(bool(s.get("allow_lan", False)))
         self.vk_manual_check.setChecked(bool(s.get("vk_use_manual_link", False)))
         self.vk_manual_edit.setText(str(s.get("vk_manual_link", "") or ""))
         self.vk_manual_edit.setEnabled(self.vk_manual_check.isChecked())
+
+    def _on_autostart_toggled(self, checked: bool) -> None:
+        if checked:
+            self.auto_connect_check.setChecked(True)
 
     def _save_settings(self) -> None:
         s = self.c.settings
@@ -1042,6 +1089,19 @@ class MainWindow(QMainWindow):
                 self, "Астрал", "Порты локального прокси и API управления должны различаться."
             )
             return
+        allow_lan = self.allow_lan_check.isChecked()
+        if allow_lan and not bool(s.get("allow_lan", False)):
+            answer = QMessageBox.warning(
+                self,
+                "Астрал",
+                "Прокси станет доступен всем устройствам в локальной сети без пароля — "
+                "любой в сети сможет использовать ваше подключение.\n\nВключить?",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                self.allow_lan_check.setChecked(False)
+                allow_lan = False
         s.set("mixed_port", mixed)
         s.set("controller_port", controller)
         s.set("mode", self.mode_combo.currentData() or "rule")
@@ -1049,6 +1109,16 @@ class MainWindow(QMainWindow):
         s.set("exclude_patterns", self.exclude_edit.text().strip())
         s.set("geoip_enabled", self.geoip_check.isChecked())
         s.set("minimize_to_tray", self.tray_check.isChecked())
+        s.set("auto_connect", self.auto_connect_check.isChecked())
+        s.set("allow_lan", allow_lan)
+        want_autostart = self.autostart_check.isChecked()
+        try:
+            autostart.sync(want_autostart)
+        except OSError as exc:
+            QMessageBox.warning(self, "Астрал", f"Не удалось изменить автозапуск:\n{exc}")
+            want_autostart = autostart.is_enabled()
+            self.autostart_check.setChecked(want_autostart)
+        s.set("autostart", want_autostart)
         s.save()
         self._append_log("app", "Настройки сохранены")
         self._on_state()
