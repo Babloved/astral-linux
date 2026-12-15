@@ -67,7 +67,7 @@ jobs:
           "$PY" -c 'import PyQt5.QtWidgets, yaml; print("PyQt5 + PyYAML OK")'
 
           PY_REL="$("$PY" -c 'import os, sys; print(os.path.relpath(os.path.realpath(sys.executable), sys.prefix))')"
-          SITE_REL="$("$PY" -c 'import os, sysconfig; print(os.path.relpath(sysconfig.get_paths()["purelib"], sys.prefix))')"
+          SITE_REL="$("$PY" -c 'import os, sys, sysconfig; print(os.path.relpath(sysconfig.get_paths()["purelib"], sys.prefix))')"
           echo "PY_REL=${PY_REL} SITE_REL=${SITE_REL}"
           test -f "build/python/${SITE_REL}/PyQt5/Qt5/plugins/platforms/libqoffscreen.so"
 
