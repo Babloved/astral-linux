@@ -1,0 +1,16 @@
+Астрал для Linux — порт Android-приложения «Астрал» (форк Clash Meta for Android).
+
+Лицензия: GNU General Public License v3.0 (GPL-3.0).
+
+Компоненты:
+  * mihomo (Clash Meta core) — GPL-3.0, https://github.com/MetaCubeX/mihomo
+    (собран из astral/core/src/foss/golang/clash);
+  * whitelist-bypass relay (VK-джойнер) — MIT, https://github.com/kulikov0/whitelist-bypass
+    (собран из .toolchain/wlb-src/relay);
+  * Clash Meta for Android (Astral) — GPL-3.0, https://github.com/MetaCubeX/ClashMetaForAndroid
+    и https://github.com/Babloved/astral;
+  * Python-код приложения (Astral для Linux) — производная работа, распространяется
+    под GPL-3.0.
+
+Полный текст GPL-3.0: https://www.gnu.org/licenses/gpl-3.0.txt
+Исходники: см. README.md (раздел «Исходники и сборка»).

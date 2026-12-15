@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.pyo
+.test-home/
+dist/stage/
+dist/*.tar.gz
+dist/*.deb
+bin/mihomo
+bin/astral-relay

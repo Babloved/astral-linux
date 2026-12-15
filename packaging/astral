@@ -1,0 +1,8 @@
+#!/bin/sh
+# Запуск Астрала для Linux (Mint/Ubuntu).
+# Работает и через симлинк из /usr/local/bin или ~/.local/bin.
+SELF="$(readlink -f -- "$0" 2>/dev/null || printf '%s' "$0")"
+ROOT="$(CDPATH= cd -- "$(dirname -- "$SELF")/.." && pwd)"
+export ASTRAL_ROOT="$ROOT"
+export PYTHONPATH="$ROOT/lib${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m astral_linux "$@"

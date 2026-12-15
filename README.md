@@ -1,0 +1,237 @@
+# Астрал для Linux Mint / Ubuntu
+
+Десктоп-порт приложения **«Астрал»** (форк Clash Meta for Android) — локальный
+**прокси-сервер SOCKS5/HTTP** на `127.0.0.1` с профилями подписок и VK-туннелем.
+
+- Ядро — **mihomo** (Clash Meta), собран под `linux/amd64` (`bin/mihomo`).
+- VK-туннель — headless-джойнер **whitelist-bypass** (`bin/astral-relay`),
+  который поднимает локальный SOCKS5 на `127.0.0.1:10808`, а mihomo ходит в него
+  как в обычный прокси.
+- Интерфейс — Python 3 + PyQt5 (тёмная тема, круглая кнопка подключения, трей,
+  профили, выбор и проверка серверов, VK-туннель, логи).
+- **Прокси-сервер работает только для этого ПК:** `allow-lan: false`,
+  `bind-address: 127.0.0.1`, остальные входящие порты из профиля удаляются.
+  VPN/TUN-режима нет — приложения ходят через прокси явно.
+
+## Требования
+
+- Linux Mint 21/22 или Ubuntu 22.04/24.04, архитектура **amd64**.
+- `python3` (3.8+), `python3-pyqt5`, `python3-yaml`:
+  ```bash
+  sudo apt-get install -y python3-pyqt5 python3-yaml
+  ```
+  Установщик попробует доставить их сам (если есть `apt-get`; можно запретить
+  переменной `ASTRAL_NO_APT=1`).
+- Графическая сессия (X11/XWayland) и системный трей — по желанию.
+
+## Установка
+
+### Вариант 1: .deb (рекомендуется)
+
+```bash
+sudo apt install ./astral-linux_0.1.0_amd64.deb
+```
+
+Появятся команда `astral` и пункт меню «Астрал». Файлы ставятся в
+`/usr/lib/astral-linux`, бинарь-ссылка — `/usr/bin/astral`. Удаление:
+`sudo apt remove astral-linux`.
+
+### Вариант 2: tar.gz
+
+```bash
+tar -xzf astral-linux-0.1.0-amd64.tar.gz
+cd astral-linux-0.1.0-amd64
+./install.sh            # в /opt (через sudo) или в ~/.local (без root)
+# ./install.sh --user   # принудительно в ~/.local/opt/astral-linux
+# ./install.sh --system # принудительно в /opt/astral-linux
+```
+
+Запуск: `astral` или «Астрал» в меню приложений. Удаление:
+`./uninstall.sh` (или `./uninstall.sh --user` / `--system`).
+Настройки и профили при удалении сохраняются.
+
+Запуск без установки (из распакованного архива):
+```bash
+./bin/astral
+```
+
+## Как пользоваться
+
+1. Вкладка **«Профили» → «Добавить»**:
+   - **Подписка по ссылке** — `/sub/…` или `/clash/…` от 3x-ui. Base64-список
+     `vless://`, `trojan://`, `hysteria2://`, `tuic://`, `vmess://`, `ss://`
+     конвертируется в Clash YAML; к правилам добавляются исключения RU и
+     `GEOIP,RU,DIRECT`.
+   - **Из файла** — готовый Clash/Mihomo YAML (или base64-список ссылок).
+2. На главной выберите профиль (чипы внизу), нажмите круглую кнопку.
+   - Пока горит «Подключение…», ядро запускается и проверяется API.
+   - После подключения появится адрес: **SOCKS5 127.0.0.1:7890** и
+     **HTTP 127.0.0.1:7890** (порт меняется в настройках).
+3. Пропишите этот прокси в браузере (SwitchyOmega / FoxyProxy) или в
+   системных настройках сети. Пример для терминала:
+   ```bash
+   export https_proxy=http://127.0.0.1:7890 http_proxy=http://127.0.0.1:7890
+   curl https://api.ipify.org
+   ```
+4. **Сервер:** выпадающий список на главной — выбор сервера в основной группе
+   профиля (обычно `ASTRAL`/`PROXY`, в Auto-профиле — `Авто (AUTO)`).
+   Кнопка **«Проверить»** делает health-check всех серверов и показывает задержку.
+5. **Настройки:** порт прокси, порт API, режим (`rule`/`global`), уровень логов,
+   шаблоны исключений (например `*.ru, 192.168.*.*, *ozon*`), `GEOIP RU`,
+   сворачивание в трей. После сохранения при подключённом ядре оно
+   перезапускается.
+6. **Логи:** строки ядра mihomo, джойнера и приложения (последние 2500).
+
+## VK-туннель
+
+Нужен аккаунт VK, подписанный на сообщество **lazar** (`vk.ru/club243555972`).
+Бот в VK только выдаёт ссылку на звонок по команде `/connect`.
+
+1. Вкладка **«VK-туннель» → «Открыть VK»** — в браузере (по умолчанию Firefox)
+   войдите в аккаунт VK.
+2. Нажмите **«Взять cookies из Firefox»**. Приложение читает `cookies.sqlite`
+   последнего профиля Firefox (включая `-wal`), собирает cookies VK и проверяет
+   их через `web_token`. Если Firefox не используется — **«Вставить cookies…»**
+   (Header String или JSON из Cookie-Editor).
+3. Нажмите **«Подключить VK-туннель»**. Без галочки «вручную» приложение:
+   - получит `web_token` по cookies и подпишет аккаунт на lazar (`groups.join`);
+   - отправит боту `/connect <id>` и дождётся ссылки
+     `https://vk.ru/call/join/…` в истории сообщений (до 90 с);
+   - запустит джойнер (`astral-relay --mode vk-headless-joiner`), дождётся
+     `TUNNEL_CONNECTED`, сгенерирует профиль `WLB` (SOCKS5 127.0.0.1:10808);
+   - запустит mihomo с этим профилем — локальный прокси `127.0.0.1:7890`
+     начнёт работать через VK-звонок.
+4. Галочка **«Использовать ссылку на звонок вручную»** — если ссылку вы
+   получили в чате сами (`/link` у бота). Cookies всё равно нужны.
+5. Если VK просит капчу, ссылка откроется в браузере; после прохождения
+   джойнер продолжит сам.
+
+Как и на Android: **один звонок = один клиент**, ссылка из бота живёт до
+закрытия звонка, аккаунт светится звонками с IP вашего ПК.
+
+## Как это работает
+
+```
+приложение/браузер на этом ПК
+        │ SOCKS5 / HTTP  127.0.0.1:7890
+        ▼
+      mihomo (bin/mihomo) ──► профиль (VLESS/Reality, Hysteria2, TUIC, …)
+        │
+        └─(VK-профиль)──► SOCKS5 127.0.0.1:10808 ──► astral-relay ──► звонок VK
+```
+
+- `mixed-port: <порт>` (SOCKS5 + HTTP), `external-controller:
+  127.0.0.1:<порт API>` + случайный `secret` (генерируется при первом запуске,
+  лежит в `settings.json`).
+- `allow-lan: false`, `bind-address: 127.0.0.1`; ключи `port`, `socks-port`,
+  `http-port`, `redir-port`, `tproxy-port` и `listeners` из профиля удаляются.
+- `geoip.metadb` из комплекта копируется в `~/.local/share/astral-linux/mihomo/`
+  при первом запуске — правило `GEOIP,RU,DIRECT` работает без скачивания.
+- Профиль `VK-туннель` пересоздаётся при каждом подключении (новая ссылка,
+  новый звонок); его YAML лежит в `~/.config/astral-linux/profiles/`.
+- DNS: как в Android-версии, `fake-ip`; системный DNS не меняется.
+
+## Безопасность
+
+- Cookies VK и `controller_secret` хранятся в
+  `~/.config/astral-linux/settings.json` с правами `600`. Пароль VK приложение
+  не получает и не хранит.
+- Прокси и API управления слушают только `127.0.0.1`. Если открыть доступ из
+  LAN нужно — это отдельное изменение (сейчас намеренно отключено).
+- При закрытии окна приложение по умолчанию сворачивается в трей; при выходе
+  через меню трея/«Выход» ядро и джойнер останавливаются. `SIGTERM`/`Ctrl+C`
+  также останавливают их.
+
+## Ограничения
+
+- **Нет TUN/VPN-режима** и раздельного туннелирования по приложениям — только
+  прокси. Приложения без поддержки прокси (часть игр, системные утилиты) в
+  туннель не попадут.
+- VK-вход — через cookies из браузера (Firefox автоматически или вставка
+  вручную), встроенного WebView-логина как на Android нет.
+- Не поддерживаются профили с `proxy-providers`/относительными путями
+  провайдеров, рассчитанные на другой `-d` (в профиле ищите абсолютные пути).
+- Автообновлений приложения нет. Обновление — установить новый `.deb`/архив.
+- GUI рассчитан на обычный десктоп Mint (Cinnamon) / Ubuntu (GNOME);
+  Wayland-сессия работает через XWayland.
+
+## Исходники и сборка
+
+```
+astral-linux/
+  src/astral_linux/        Python-код (GUI + логика)
+    converter.py           подписки 3x-ui → Clash YAML (порт SubscriptionConverter.kt)
+    rules.py               исключения/RU-правила (порт AstralRules.kt)
+    runtime_config.py      сборка безопасного runtime-конфига mihomo
+    core.py                запуск mihomo + REST API
+    joiner.py              VK-джойнер (протокол AUTH/STATUS/RESOLVE)
+    vk.py                  cookies Firefox, web_token, /connect у бота
+    controller.py          состояние подключения для GUI
+    ui/                    главное окно, виджеты, тема
+  bin/mihomo               ядро, linux/amd64
+  bin/astral-relay         VK-джойнер, linux/amd64
+  share/geoip.metadb       база GeoIP
+  share/astral.png         иконка
+  packaging/               install.sh, uninstall.sh, launcher
+  tools/package.py         сборка tar.gz и .deb
+  tests/                   unittest + offscreen UI smoke
+  dist/                    готовые пакеты
+```
+
+Пересобрать бинари (кросс-компиляция Go под Linux возможна с любой ОС):
+
+```sh
+# mihomo из astral/core/src/foss/golang/clash
+cd astral/core/src/foss/golang/clash
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags with_gvisor -trimpath \
+  -ldflags "-s -w -X github.com/metacubex/mihomo/constant.Version=v0.1.0-astral" \
+  -o <...>/astral-linux/bin/mihomo .
+
+# джойнер из .toolchain/wlb-src/relay
+cd .toolchain/wlb-src/relay
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" \
+  -o <...>/astral-linux/bin/astral-relay .
+```
+
+Сборка пакетов:
+
+```sh
+cd astral-linux
+python3 tools/package.py
+```
+
+Тесты:
+
+```sh
+python3 -m unittest discover -s tests -v
+QT_QPA_PLATFORM=offscreen python3 tests/ui_smoke.py dist/screenshots
+```
+
+## Проверка
+
+Выполнено на машине разработки (Windows, Python 3.10, PyQt5 5.15):
+
+- `python3 -m unittest discover -s tests` — 10/10 OK (правила, конвертер
+  vless/trojan/hysteria2/tuic/ss/vmess, сборка runtime-конфига с проверкой
+  `allow-lan:false`/`bind-address:127.0.0.1`, VK-профиль, хранилище).
+- `tests/ui_smoke.py` с `QT_QPA_PLATFORM=offscreen` — окно строится, все 5
+  страниц отрисованы (снимки в `dist/screenshots/linux-*.png`).
+- Ядро mihomo запускается с конфигом, который строит `runtime_config.py`
+  (проверено на Windows-сборке того же mihomo): API `version`/`proxies`,
+  HTTP-прокси и SOCKS5 на локальном порту отвечают. См. `tests/e2e_core.py`.
+- Linux-бинари проверены как ELF x86-64.
+- `python3 tools/package.py` + `python3 tools/check_packages.py` — tar.gz и
+  .deb собраны и разобраны: структура, права, симлинки, control/md5sums OK.
+- `bash -n` для `install.sh`, `uninstall.sh`, `bin/astral` — синтаксис OK.
+
+**Ещё не проверено на реальном Linux:** запуск GUI на Mint/Ubuntu, VK-туннель
+с живым аккаунтом, установка `.deb`. Это требует машины с Linux — см.
+`tests/e2e_linux.md` (чек-лист для проверки). На машине разработки шла
+Windows, WSL/Docker не запустились; Linux-ELF на ней выполнить нельзя, поэтому
+проверены только формат/структура пакетов (`tools/check_packages.py`),
+синтаксис shell-скриптов (`bash -n`) и та же логика на Windows-сборке ядра.
+
+## Лицензии
+
+GPL-3.0 (производная Clash Meta for Android / mihomo), whitelist-bypass — MIT.
+Подробности в `LICENSE`.
