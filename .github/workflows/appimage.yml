@@ -85,6 +85,7 @@ jobs:
           APPDIR="build/Astral.AppDir"
           APP="usr/lib/astral-linux"
           mkdir -p "$APPDIR/$APP/bin" "$APPDIR/$APP/lib" "$APPDIR/$APP/share"
+          mv build/python "$APPDIR/python"
           cp -a src/astral_linux "$APPDIR/$APP/lib/"
           find "$APPDIR/$APP/lib" -type d -name __pycache__ -prune -exec rm -rf {} +
           find "$APPDIR/$APP/lib" -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
