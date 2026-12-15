@@ -17,6 +17,10 @@ from .ui.main_window import MainWindow, make_icon
 
 
 def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv if argv is None else argv)
+    if "--version" in args[1:]:
+        print(f"{APP_NAME} {__version__} (Linux)")
+        return 0
     util.ensure_dirs()
     QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
     QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)

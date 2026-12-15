@@ -23,6 +23,8 @@
   Установщик попробует доставить их сам (если есть `apt-get`; можно запретить
   переменной `ASTRAL_NO_APT=1`).
 - Графическая сессия (X11/XWayland) и системный трей — по желанию.
+- Для AppImage системные `python3-pyqt5`/`python3-yaml` не нужны — Python и
+  зависимости уже внутри; нужен только FUSE (см. «Вариант 3» ниже).
 
 ## Установка
 
@@ -54,6 +56,30 @@ cd astral-linux-0.1.0-amd64
 ```bash
 ./bin/astral
 ```
+
+### Вариант 3: AppImage (без установки)
+
+Готовый файл —
+[Astral-0.1.0-x86_64.AppImage](https://github.com/Babloved/astral-linux/releases/download/v0.1.0/Astral-0.1.0-x86_64.AppImage)
+(см. [Releases](https://github.com/Babloved/astral-linux/releases/tag/v0.1.0)).
+Внутри уже есть Python 3.11, PyQt5, PyYAML, `mihomo`, `astral-relay` и
+`geoip.metadb` — ставить Python и системные пакеты не нужно.
+
+```bash
+chmod +x Astral-0.1.0-x86_64.AppImage
+./Astral-0.1.0-x86_64.AppImage
+```
+
+Нужен FUSE: на Ubuntu 22.04 / Mint 21 — `sudo apt install libfuse2`
+(на Ubuntu 24.04 пакет называется `libfuse2t64`). Если FUSE поставить нельзя,
+запустите AppImage в режиме распаковки:
+```bash
+./Astral-0.1.0-x86_64.AppImage --appimage-extract-and-run
+```
+
+Проверить версию: `./Astral-0.1.0-x86_64.AppImage --version`.
+Настройки и профили хранятся там же, в `~/.config/astral-linux`, и не
+удаляются вместе с AppImage.
 
 ## Как пользоваться
 
@@ -151,7 +177,7 @@ cd astral-linux-0.1.0-amd64
   вручную), встроенного WebView-логина как на Android нет.
 - Не поддерживаются профили с `proxy-providers`/относительными путями
   провайдеров, рассчитанные на другой `-d` (в профиле ищите абсолютные пути).
-- Автообновлений приложения нет. Обновление — установить новый `.deb`/архив.
+- Автообновлений приложения нет. Обновление — скачать новый `.deb`/архив/AppImage.
 - GUI рассчитан на обычный десктоп Mint (Cinnamon) / Ubuntu (GNOME);
   Wayland-сессия работает через XWayland.
 
@@ -174,6 +200,7 @@ astral-linux/
   share/astral.png         иконка
   packaging/               install.sh, uninstall.sh, launcher
   tools/package.py         сборка tar.gz и .deb
+  .github/workflows/       сборка AppImage (GitHub Actions)
   tests/                   unittest + offscreen UI smoke
   dist/                    готовые пакеты
 ```
@@ -199,6 +226,13 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" \
 cd astral-linux
 python3 tools/package.py
 ```
+
+AppImage собирается в GitHub Actions (`.github/workflows/appimage.yml`):
+workflow берёт `mihomo`/`astral-relay` из tar.gz-ассета релиза, кладёт внутрь
+Python 3.11 (python-build-standalone) с PyQt5 и PyYAML, собирает
+`Astral-<версия>-x86_64.AppImage` и прикрепляет его к релизу с обновлением
+`SHA256SUMS.txt`. Локально на Windows AppImage не собрать — нужны
+`mksquashfs`/`appimagetool` (есть в Ubuntu-раннере Actions).
 
 Тесты:
 
@@ -230,6 +264,10 @@ QT_QPA_PLATFORM=offscreen python3 tests/ui_smoke.py dist/screenshots
 Windows, WSL/Docker не запустились; Linux-ELF на ней выполнить нельзя, поэтому
 проверены только формат/структура пакетов (`tools/check_packages.py`),
 синтаксис shell-скриптов (`bash -n`) и та же логика на Windows-сборке ядра.
+
+AppImage (x86_64) собирается и проверяется в GitHub Actions на ubuntu-22.04:
+`Astral-0.1.0-x86_64.AppImage --version`, offscreen-запуск GUI (10 с без
+падений), распаковка `--appimage-extract` и `mihomo -v` из комплекта.
 
 ## Лицензии
 
