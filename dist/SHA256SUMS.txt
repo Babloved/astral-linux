@@ -1,2 +1,3 @@
-﻿13ad098ccf773c4b0696d40e5340b65956de97e83563b8ffd5cb41991cbb0e7d  dist/astral-linux-0.1.0-amd64.tar.gz
+13ad098ccf773c4b0696d40e5340b65956de97e83563b8ffd5cb41991cbb0e7d  dist/astral-linux-0.1.0-amd64.tar.gz
 6c16cd47dc9d7de29ff8a848d2432df08db19562e673f32d90f790fcb9cda3c8  dist/astral-linux_0.1.0_amd64.deb
+f298e21700bea712c2f10c9bee3d503521aecae7801054bdb1a6206526569bee  dist/Astral-0.1.0-x86_64.AppImage
