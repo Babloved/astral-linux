@@ -31,7 +31,7 @@
 ### Вариант 1: .deb (рекомендуется)
 
 ```bash
-sudo apt install ./astral-linux_0.1.0_amd64.deb
+sudo apt install ./astral-linux_0.1.1_amd64.deb
 ```
 
 Появятся команда `astral` и пункт меню «Астрал». Файлы ставятся в
@@ -41,8 +41,8 @@ sudo apt install ./astral-linux_0.1.0_amd64.deb
 ### Вариант 2: tar.gz
 
 ```bash
-tar -xzf astral-linux-0.1.0-amd64.tar.gz
-cd astral-linux-0.1.0-amd64
+tar -xzf astral-linux-0.1.1-amd64.tar.gz
+cd astral-linux-0.1.1-amd64
 ./install.sh            # в /opt (через sudo) или в ~/.local (без root)
 # ./install.sh --user   # принудительно в ~/.local/opt/astral-linux
 # ./install.sh --system # принудительно в /opt/astral-linux
@@ -60,24 +60,24 @@ cd astral-linux-0.1.0-amd64
 ### Вариант 3: AppImage (без установки)
 
 Готовый файл —
-[Astral-0.1.0-x86_64.AppImage](https://github.com/Babloved/astral-linux/releases/download/v0.1.0/Astral-0.1.0-x86_64.AppImage)
-(см. [Releases](https://github.com/Babloved/astral-linux/releases/tag/v0.1.0)).
+[Astral-0.1.1-x86_64.AppImage](https://github.com/Babloved/astral-linux/releases/download/v0.1.1/Astral-0.1.1-x86_64.AppImage)
+(см. [Releases](https://github.com/Babloved/astral-linux/releases/tag/v0.1.1)).
 Внутри уже есть Python 3.11, PyQt5, PyYAML, `mihomo`, `astral-relay` и
 `geoip.metadb` — ставить Python и системные пакеты не нужно.
 
 ```bash
-chmod +x Astral-0.1.0-x86_64.AppImage
-./Astral-0.1.0-x86_64.AppImage
+chmod +x Astral-0.1.1-x86_64.AppImage
+./Astral-0.1.1-x86_64.AppImage
 ```
 
 Нужен FUSE: на Ubuntu 22.04 / Mint 21 — `sudo apt install libfuse2`
 (на Ubuntu 24.04 пакет называется `libfuse2t64`). Если FUSE поставить нельзя,
 запустите AppImage в режиме распаковки:
 ```bash
-./Astral-0.1.0-x86_64.AppImage --appimage-extract-and-run
+./Astral-0.1.1-x86_64.AppImage --appimage-extract-and-run
 ```
 
-Проверить версию: `./Astral-0.1.0-x86_64.AppImage --version`.
+Проверить версию: `./Astral-0.1.1-x86_64.AppImage --version`.
 Настройки и профили хранятся там же, в `~/.config/astral-linux`, и не
 удаляются вместе с AppImage.
 
@@ -181,6 +181,21 @@ chmod +x Astral-0.1.0-x86_64.AppImage
 - GUI рассчитан на обычный десктоп Mint (Cinnamon) / Ubuntu (GNOME);
   Wayland-сессия работает через XWayland.
 
+## Изменения
+
+### 0.1.1
+
+- Исправлена доставка результата фоновых задач в GUI: у `AsyncTask` метод
+  `deliver()` теперь подключён к сигналу `finished`. Раньше добавление
+  подписки/файла, обновление профиля, проверка серверов и работа с cookies
+  выполнялись, но список профилей и ошибки не обновлялись в окне.
+- Добавлен регрессионный тест `tests/test_async.py`.
+
+### 0.1.0
+
+- Первый выпуск для Linux: `.deb`, `tar.gz`, AppImage (Python 3.11 + PyQt5
+  внутри), профили подписок, VK-туннель, локальный SOCKS5/HTTP-прокси.
+
 ## Исходники и сборка
 
 ```
@@ -245,7 +260,7 @@ QT_QPA_PLATFORM=offscreen python3 tests/ui_smoke.py dist/screenshots
 
 Выполнено на машине разработки (Windows, Python 3.10, PyQt5 5.15):
 
-- `python3 -m unittest discover -s tests` — 10/10 OK (правила, конвертер
+- `python3 -m unittest discover -s tests` — 12/12 OK (правила, конвертер
   vless/trojan/hysteria2/tuic/ss/vmess, сборка runtime-конфига с проверкой
   `allow-lan:false`/`bind-address:127.0.0.1`, VK-профиль, хранилище).
 - `tests/ui_smoke.py` с `QT_QPA_PLATFORM=offscreen` — окно строится, все 5
@@ -259,13 +274,13 @@ QT_QPA_PLATFORM=offscreen python3 tests/ui_smoke.py dist/screenshots
 - `bash -n` для `install.sh`, `uninstall.sh`, `bin/astral` — синтаксис OK.
 
 AppImage (x86_64) собирается и проверяется в GitHub Actions на ubuntu-22.04:
-`Astral-0.1.0-x86_64.AppImage --version`, offscreen-запуск GUI (10 с без
+`Astral-0.1.1-x86_64.AppImage --version`, offscreen-запуск GUI (10 с без
 падений), распаковка `--appimage-extract` и `mihomo -v` из комплекта.
 
 Проверено на реальном Linux (Linux Mint 22 «Wilma», Cinnamon, Xorg, amd64):
-скачанный из релиза `Astral-0.1.0-x86_64.AppImage` совпал по sha256; запуск
-через FUSE (`--version` → «Астрал 0.1.0 (Linux)») и через
-`--appimage-extract-and-run`; GUI открылось на дисплее (окно «Астрал 0.1.0 —
+скачанный из релиза `Astral-0.1.1-x86_64.AppImage` совпал по sha256; запуск
+через FUSE (`--version` → «Астрал 0.1.1 (Linux)») и через
+`--appimage-extract-and-run`; GUI открылось на дисплее (окно «Астрал 0.1.1 —
 Астрал», трей, тёмная тема); `tests/e2e_core.py` с Python и бинарями из
 AppImage — HTTP- и SOCKS5-прокси через mihomo отвечают (E2E OK).
 

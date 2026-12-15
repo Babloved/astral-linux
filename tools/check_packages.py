@@ -1,7 +1,11 @@
-﻿import io, tarfile, gzip, sys
-from pathlib import Path
-root = Path(r"astral-linux/dist")
-tgz = root / "astral-linux-0.1.0-amd64.tar.gz"
+import io, tarfile, gzip, sys
+
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
+import package as pkg
+
+version = pkg.read_version()
+root = pkg.DIST
+tgz = root / f"astral-linux-{version}-amd64.tar.gz"
 with tarfile.open(tgz, "r:gz") as t:
     names = t.getnames()
     print("tar entries:", len(names))
@@ -9,15 +13,16 @@ with tarfile.open(tgz, "r:gz") as t:
         if n.count("/") <= 2 and not n.endswith("/"):
             m = t.getmember(n)
             print(" ", oct(m.mode), n)
-    assert "astral-linux-0.1.0-amd64/bin/mihomo" in names
-    assert "astral-linux-0.1.0-amd64/lib/astral_linux/__main__.py" in names
-    assert "astral-linux-0.1.0-amd64/share/geoip.metadb" in names
-    assert "astral-linux-0.1.0-amd64/install.sh" in names
+    base = f"astral-linux-{version}-amd64"
+    assert f"{base}/bin/mihomo" in names
+    assert f"{base}/lib/astral_linux/__main__.py" in names
+    assert f"{base}/share/geoip.metadb" in names
+    assert f"{base}/install.sh" in names
     modes = {m.name: m.mode for m in t.getmembers()}
-    assert modes["astral-linux-0.1.0-amd64/bin/astral"] & 0o111
-    assert modes["astral-linux-0.1.0-amd64/install.sh"] & 0o111
+    assert modes[f"{base}/bin/astral"] & 0o111
+    assert modes[f"{base}/install.sh"] & 0o111
 
-deb = root / "astral-linux_0.1.0_amd64.deb"
+deb = root / f"astral-linux_{version}_amd64.deb"
 raw = deb.read_bytes()
 assert raw[:8] == b"!<arch>\n"
 pos = 8
@@ -47,4 +52,4 @@ with tarfile.open(fileobj=io.BytesIO(members["data.tar.gz"]), mode="r:gz") as t:
     link = t.getmember("./usr/bin/astral")
     assert link.issym(), link.type
     print("symlink:", link.linkname)
-print("PACKAGE CHECK OK")
+print(f"PACKAGE CHECK OK (version {version})")

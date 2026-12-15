@@ -6,10 +6,10 @@
 ## 1. Установка
 
 ```bash
-sudo apt install ./astral-linux_0.1.0_amd64.deb
+sudo apt install ./astral-linux_0.1.1_amd64.deb
 # или
-tar -xzf astral-linux-0.1.0-amd64.tar.gz
-cd astral-linux-0.1.0-amd64 && ./install.sh --user
+tar -xzf astral-linux-0.1.1-amd64.tar.gz
+cd astral-linux-0.1.1-amd64 && ./install.sh --user
 ```
 
 Ожидается: команда `astral` в PATH, пункт меню «Астрал».
